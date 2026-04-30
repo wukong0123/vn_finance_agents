@@ -259,6 +259,14 @@ button[type="submit"] {
   font-size: 1rem;
 }
 
+.inline-warning {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(223, 111, 61, 0.12);
+  color: #8d4827;
+}
+
 .empty {
   color: var(--muted);
   font-style: italic;
@@ -301,6 +309,7 @@ button[type="submit"] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  margin-bottom: 18px;
 }
 
 .metric {
@@ -323,6 +332,61 @@ button[type="submit"] {
 .news-list {
   display: grid;
   gap: 12px;
+}
+
+.chart-block {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--paper-strong);
+  border: 1px solid rgba(27, 35, 48, 0.08);
+}
+
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.chart-head span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid-line {
+  stroke: rgba(27, 35, 48, 0.12);
+  stroke-width: 1;
+  stroke-dasharray: 5 5;
 }
 
 .news-item {

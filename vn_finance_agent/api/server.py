@@ -56,7 +56,14 @@ def run_server() -> None:
                     self._send_file(web_dir / path_parts[1])
                     return
                 if parsed.path == "/health":
-                    self._send_json({"status": "ok", "provider": settings.provider})
+                    self._send_json(
+                        {
+                            "status": "ok",
+                            "requested_provider": settings.provider,
+                            "provider": agent.provider_name,
+                            "provider_warning": agent.provider_warning,
+                        }
+                    )
                     return
                 if len(path_parts) == 2 and path_parts[0] == "company":
                     profile = agent.market_service.get_company_profile(path_parts[1])

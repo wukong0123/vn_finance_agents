@@ -26,13 +26,6 @@ function formatNumber(value, digits = 2) {
   }).format(Number(value));
 }
 
-function formatPercent(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) {
-    return "N/A";
-  }
-  return `${formatNumber(Number(value), 2)}%`;
-}
-
 function stanceTone(stance) {
   if (stance === "bullish") {
     return "pill";
@@ -60,6 +53,74 @@ function lastOf(list, key) {
   return list[list.length - 1][key];
 }
 
+function buildLinePath(points, width, height, padding) {
+  if (!Array.isArray(points) || points.length === 0) {
+    return "";
+  }
+  const values = points.map((point) => Number(point.value)).filter((value) => Number.isFinite(value));
+  if (values.length === 0) {
+    return "";
+  }
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  return points
+    .map((point, index) => {
+      const x = padding + (index / Math.max(points.length - 1, 1)) * (width - padding * 2);
+      const normalized = (Number(point.value) - min) / span;
+      const y = height - padding - normalized * (height - padding * 2);
+      return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+    })
+    .join(" ");
+}
+
+function buildChartSvg(series, options = {}) {
+  const width = options.width || 720;
+  const height = options.height || 240;
+  const padding = options.padding || 20;
+  const gridLines = [0.2, 0.5, 0.8]
+    .map((ratio) => {
+      const y = (height * ratio).toFixed(2);
+      return `<line x1="${padding}" y1="${y}" x2="${width - padding}" y2="${y}" class="chart-grid-line"></line>`;
+    })
+    .join("");
+
+  const paths = series
+    .map((item) => {
+      const filteredPoints = item.points.filter((point) => point.value !== null && point.value !== undefined);
+      const path = buildLinePath(filteredPoints, width, height, padding);
+      if (!path) {
+        return "";
+      }
+      return `<path d="${path}" fill="none" stroke="${item.color}" stroke-width="${item.strokeWidth || 3}" stroke-linecap="round" stroke-linejoin="round"></path>`;
+    })
+    .join("");
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" class="chart-svg" role="img" aria-label="Stock chart">
+      ${gridLines}
+      ${paths}
+    </svg>
+  `;
+}
+
+function chartLegend(items) {
+  return `
+    <div class="chart-legend">
+      ${items
+        .map(
+          (item) => `
+            <span class="legend-item">
+              <span class="legend-dot" style="background:${item.color}"></span>
+              ${escapeHtml(item.label)}
+            </span>
+          `,
+        )
+        .join("")}
+    </div>
+  `;
+}
+
 async function fetchJson(url, options) {
   const response = await fetch(url, options);
   const data = await response.json();
@@ -73,6 +134,9 @@ async function loadProvider() {
   try {
     const health = await fetchJson("/health");
     providerBadge.textContent = `${health.provider} provider`;
+    if (health.provider_warning) {
+      statusLine.textContent = health.provider_warning;
+    }
   } catch {
     providerBadge.textContent = "Provider unknown";
   }
@@ -81,11 +145,18 @@ async function loadProvider() {
 function renderAnswer(data) {
   const profile = data.evidence.company_profile || {};
   const latestClose = data.evidence.latest_close || {};
+  const priceHistory = Array.isArray(data.evidence.price_history) ? data.evidence.price_history : [];
   const indicators = data.evidence.indicators || {};
   const recommendation = data.recommendation || {};
   const news = Array.isArray(data.evidence.news) ? data.evidence.news : [];
   const latestSma = lastOf(indicators.sma || [], "sma");
   const latestRsi = lastOf(indicators.rsi || [], "rsi");
+  const provider = data.evidence.provider || "unknown";
+  const providerWarning = data.evidence.provider_warning || "";
+
+  const pricePoints = priceHistory.map((bar) => ({ label: bar.date, value: bar.close }));
+  const smaPoints = (indicators.sma || []).map((point) => ({ label: point.date, value: point.sma }));
+  const rsiPoints = (indicators.rsi || []).map((point) => ({ label: point.date, value: point.rsi }));
 
   summaryCard.classList.remove("empty");
   companyCard.classList.remove("empty");
@@ -98,8 +169,10 @@ function renderAnswer(data) {
       <span class="${stanceTone(recommendation.stance)}">${escapeHtml(recommendation.stance || "neutral")}</span>
       <span class="pill warn">${escapeHtml(recommendation.confidence || "low")} confidence</span>
       <span class="pill">Ticker ${escapeHtml(data.ticker)}</span>
+      <span class="pill">Provider ${escapeHtml(provider)}</span>
     </div>
     <strong>${escapeHtml(data.answer)}</strong>
+    ${providerWarning ? `<p class="inline-warning">${escapeHtml(providerWarning)}</p>` : ""}
   `;
 
   companyCard.innerHTML = `
@@ -148,6 +221,31 @@ function renderAnswer(data) {
         <span>Latest RSI</span>
         <strong>${formatNumber(latestRsi, 2)}</strong>
       </div>
+    </div>
+    <div class="chart-block">
+      <div class="chart-head">
+        <strong>Price and SMA</strong>
+        <span>${escapeHtml(priceHistory[0]?.date || "")} - ${escapeHtml(priceHistory[priceHistory.length - 1]?.date || "")}</span>
+      </div>
+      ${chartLegend([
+        { label: "Close", color: "#0e8a6a" },
+        { label: "SMA", color: "#df6f3d" },
+      ])}
+      ${buildChartSvg([
+        { label: "Close", color: "#0e8a6a", points: pricePoints, strokeWidth: 3 },
+        { label: "SMA", color: "#df6f3d", points: smaPoints, strokeWidth: 2.5 },
+      ])}
+    </div>
+    <div class="chart-block">
+      <div class="chart-head">
+        <strong>RSI</strong>
+        <span>Window-following momentum</span>
+      </div>
+      ${chartLegend([{ label: "RSI", color: "#1b2330" }])}
+      ${buildChartSvg([{ label: "RSI", color: "#1b2330", points: rsiPoints, strokeWidth: 2.5 }], {
+        height: 160,
+        padding: 18,
+      })}
     </div>
   `;
 

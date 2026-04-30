@@ -65,7 +65,10 @@ cd c:\Users\khanh\OneDrive\Documents\code\Projects\vn_finance_agent
 python -m vn_finance_agent
 ```
 
-Mac dinh app chay o `http://127.0.0.1:8080` voi mock provider de demo.
+Mac dinh app chay o `http://127.0.0.1:8080` voi che do `auto`.
+
+- Neu `vnstock` da cai va truy cap duoc, app uu tien dung du lieu that.
+- Neu `vnstock` chua san sang, app tu dong fallback sang `mock`.
 
 - `GET /` tra ve web UI de tra cuu nhanh.
 - API van duoc giu nguyen de tich hop backend/backend hoac frontend rieng.

@@ -7,6 +7,8 @@ from .base import MarketDataProvider
 
 
 class MockMarketDataProvider(MarketDataProvider):
+    provider_name = "mock"
+
     def get_company_profile(self, ticker: str) -> CompanyProfile:
         return CompanyProfile(
             ticker=ticker.upper(),

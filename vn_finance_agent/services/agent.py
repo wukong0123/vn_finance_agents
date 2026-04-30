@@ -14,10 +14,14 @@ class FinanceAgent:
         market_service: MarketService,
         research_service: ResearchService,
         advisor_service: AdvisorService,
+        provider_name: str,
+        provider_warning: str | None = None,
     ) -> None:
         self.market_service = market_service
         self.research_service = research_service
         self.advisor_service = advisor_service
+        self.provider_name = provider_name
+        self.provider_warning = provider_warning
 
     def answer(
         self,
@@ -65,10 +69,13 @@ class FinanceAgent:
 
         evidence = {
             "company_profile": profile.to_dict(),
+            "price_history": [bar.to_dict() for bar in prices],
             "latest_close": prices[-1].to_dict() if prices else None,
             "news": [item.to_dict() for item in news],
             "financials": financials.to_dict(),
             "indicators": indicators,
+            "provider": self.provider_name,
+            "provider_warning": self.provider_warning,
         }
         return AgentAnswer(
             ticker=ticker.upper(),

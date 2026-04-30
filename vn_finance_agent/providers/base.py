@@ -7,6 +7,8 @@ from ..models import CompanyProfile, FinancialSnapshot, NewsItem, PriceBar
 
 
 class MarketDataProvider(ABC):
+    provider_name = "base"
+
     @abstractmethod
     def get_company_profile(self, ticker: str) -> CompanyProfile:
         raise NotImplementedError
