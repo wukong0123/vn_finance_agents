@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VN Finance Agents</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-a"></div>
+    <div class="bg-orb orb-b"></div>
+    <main class="page">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Vietnam Market Research Desk</p>
+          <h1>Tra cuu co phieu Viet Nam theo kieu agent, nhanh va gon.</h1>
+          <p class="hero-text">
+            Nhap ma co phieu, khoang ngay va window chi bao. He thong se tong hop profile,
+            gia lich su, SMA/RSI, sentiment tin tuc va dua ra danh gia tham khao.
+          </p>
+        </div>
+        <div class="hero-panel">
+          <div class="stat-card">
+            <span class="stat-label">Mode</span>
+            <strong id="provider-badge">Mock provider</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Focus</span>
+            <strong>Research first, token light</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Outputs</span>
+            <strong>Profile, price, indicators, news, recommendation</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <form id="query-form" class="query-card">
+          <div class="form-grid">
+            <label>
+              <span>Ticker</span>
+              <input name="ticker" value="FPT" maxlength="10" required />
+            </label>
+            <label>
+              <span>Tu ngay</span>
+              <input name="start" type="date" value="2026-01-01" />
+            </label>
+            <label>
+              <span>Den ngay</span>
+              <input name="end" type="date" value="2026-03-31" />
+            </label>
+            <label>
+              <span>Window size</span>
+              <input name="window_size" type="number" min="2" max="60" value="14" />
+            </label>
+          </div>
+          <label class="question-field">
+            <span>Cau hoi</span>
+            <textarea name="question" rows="3">Danh gia nhanh FPT trong 3 thang gan nhat</textarea>
+          </label>
+          <div class="actions">
+            <button type="submit">Phan tich ngay</button>
+            <button type="button" id="load-sample" class="ghost">Nap mau</button>
+          </div>
+        </form>
+
+        <section class="results">
+          <div class="panel summary-panel">
+            <div class="panel-head">
+              <p class="panel-kicker">Tong quan</p>
+              <h2>Agent Summary</h2>
+            </div>
+            <div id="status-line" class="status-line">San sang nhan truy van.</div>
+            <article id="summary-card" class="summary-card empty">
+              Chua co ket qua. Ban hay bam "Phan tich ngay".
+            </article>
+          </div>
+
+          <div class="panel two-col">
+            <div>
+              <div class="panel-head">
+                <p class="panel-kicker">Doanh nghiep</p>
+                <h2>Company Profile</h2>
+              </div>
+              <div id="company-card" class="detail-card empty">Dang cho du lieu.</div>
+            </div>
+            <div>
+              <div class="panel-head">
+                <p class="panel-kicker">Tin hieu</p>
+                <h2>Recommendation</h2>
+              </div>
+              <div id="recommendation-card" class="detail-card empty">Dang cho du lieu.</div>
+            </div>
+          </div>
+
+          <div class="panel two-col">
+            <div>
+              <div class="panel-head">
+                <p class="panel-kicker">Gia va chi bao</p>
+                <h2>Market Snapshot</h2>
+              </div>
+              <div id="market-card" class="detail-card empty">Dang cho du lieu.</div>
+            </div>
+            <div>
+              <div class="panel-head">
+                <p class="panel-kicker">Tin tuc</p>
+                <h2>News Sentiment</h2>
+              </div>
+              <div id="news-card" class="detail-card empty">Dang cho du lieu.</div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

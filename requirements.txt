@@ -1,0 +1,2 @@
+pydantic>=2,<3
+vnstock>=3.5.0
