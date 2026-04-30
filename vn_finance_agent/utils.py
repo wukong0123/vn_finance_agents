@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from datetime import date, datetime
 from typing import Any, Iterable
 
@@ -35,3 +36,22 @@ def first_non_empty(values: Iterable[Any], default: str = "") -> str:
         if value is not None and str(value).strip():
             return str(value)
     return default
+
+
+def sanitize_json(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): sanitize_json(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [sanitize_json(item) for item in value]
+    if isinstance(value, tuple):
+        return [sanitize_json(item) for item in value]
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if hasattr(value, "item") and callable(value.item):
+        try:
+            return sanitize_json(value.item())
+        except Exception:
+            pass
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    return value

@@ -33,7 +33,7 @@ class AdvisorService:
             reasons.append("Sentiment tin tuc nghieng tich cuc hon tieu cuc.")
             score += 1
         elif negative_news > positive_news:
-            risks.append("Sentiment tin tuc dang nghiêng tieu cuc.")
+            risks.append("Sentiment tin tuc dang nghieng tieu cuc.")
             score -= 1
 
         latest_ratio = financials.ratios[0] if financials.ratios else {}

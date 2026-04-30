@@ -7,112 +7,135 @@
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
-    <div class="bg-orb orb-a"></div>
-    <div class="bg-orb orb-b"></div>
-    <main class="page">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">Vietnam Market Research Desk</p>
-          <h1>Tra cuu co phieu Viet Nam theo kieu agent, nhanh va gon.</h1>
-          <p class="hero-text">
-            Nhap ma co phieu, khoang ngay va window chi bao. He thong se tong hop profile,
-            gia lich su, SMA/RSI, sentiment tin tuc va dua ra danh gia tham khao.
+    <div class="mesh mesh-a"></div>
+    <div class="mesh mesh-b"></div>
+    <div class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Vietnam Equity Research Console</p>
+          <h1>VN Finance Agents</h1>
+          <p class="topbar-copy">
+            Tra cuu doanh nghiep, gia lich su, chi bao ky thuat va sentiment tin tuc trong mot dashboard gon.
           </p>
         </div>
-        <div class="hero-panel">
-          <div class="stat-card">
-            <span class="stat-label">Mode</span>
-            <strong id="provider-badge">Mock provider</strong>
+        <div class="topbar-status">
+          <div class="status-card">
+            <span class="status-label">Provider</span>
+            <strong id="provider-badge">Dang kiem tra...</strong>
           </div>
-          <div class="stat-card">
-            <span class="stat-label">Focus</span>
-            <strong>Research first, token light</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Outputs</span>
-            <strong>Profile, price, indicators, news, recommendation</strong>
+          <div class="status-card wide">
+            <span class="status-label">System Note</span>
+            <strong id="provider-note">Che do auto se uu tien vnstock va fallback sang mock neu can.</strong>
           </div>
         </div>
-      </section>
+      </header>
 
-      <section class="workspace">
-        <form id="query-form" class="query-card">
-          <div class="form-grid">
-            <label>
-              <span>Ticker</span>
-              <input name="ticker" value="FPT" maxlength="10" required />
-            </label>
-            <label>
-              <span>Tu ngay</span>
-              <input name="start" type="date" value="2026-01-01" />
-            </label>
-            <label>
-              <span>Den ngay</span>
-              <input name="end" type="date" value="2026-03-31" />
-            </label>
-            <label>
-              <span>Window size</span>
-              <input name="window_size" type="number" min="2" max="60" value="14" />
-            </label>
-          </div>
-          <label class="question-field">
-            <span>Cau hoi</span>
-            <textarea name="question" rows="3">Danh gia nhanh FPT trong 3 thang gan nhat</textarea>
-          </label>
-          <div class="actions">
-            <button type="submit">Phan tich ngay</button>
-            <button type="button" id="load-sample" class="ghost">Nap mau</button>
-          </div>
-        </form>
-
-        <section class="results">
-          <div class="panel summary-panel">
-            <div class="panel-head">
-              <p class="panel-kicker">Tong quan</p>
-              <h2>Agent Summary</h2>
+      <main class="layout">
+        <aside class="sidebar">
+          <form id="query-form" class="query-card">
+            <div class="card-heading">
+              <p class="eyebrow">Query Panel</p>
+              <h2>Phan tich mot ticker</h2>
             </div>
-            <div id="status-line" class="status-line">San sang nhan truy van.</div>
+
+            <div class="form-grid">
+              <label>
+                <span>Ticker</span>
+                <input name="ticker" value="FPT" maxlength="10" required />
+              </label>
+              <label>
+                <span>Tu ngay</span>
+                <input name="start" type="date" value="2026-01-01" />
+              </label>
+              <label>
+                <span>Den ngay</span>
+                <input name="end" type="date" value="2026-03-31" />
+              </label>
+              <label>
+                <span>Window size</span>
+                <input name="window_size" type="number" min="2" max="60" value="14" />
+              </label>
+            </div>
+
+            <label class="question-field">
+              <span>Cau hoi</span>
+              <textarea name="question" rows="4">Danh gia nhanh FPT trong 3 thang gan nhat</textarea>
+            </label>
+
+            <div class="actions">
+              <button type="submit" id="submit-button">
+                <span id="submit-label">Phan tich ngay</span>
+              </button>
+              <button type="button" id="load-sample" class="ghost">Nap mau</button>
+            </div>
+
+            <div class="helper-box">
+              <strong>Goi y nhanh</strong>
+              <p>Dung khoang 3-6 thang va window 14 hoac 20 de nhin xu huong ngan han ro hon.</p>
+            </div>
+          </form>
+        </aside>
+
+        <section class="dashboard">
+          <section class="panel summary-panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Tong quan</p>
+                <h2>Agent Summary</h2>
+              </div>
+              <div id="status-line" class="status-line">San sang nhan truy van.</div>
+            </div>
             <article id="summary-card" class="summary-card empty">
               Chua co ket qua. Ban hay bam "Phan tich ngay".
             </article>
-          </div>
+          </section>
 
-          <div class="panel two-col">
-            <div>
+          <section class="dashboard-grid">
+            <div class="panel">
               <div class="panel-head">
-                <p class="panel-kicker">Doanh nghiep</p>
-                <h2>Company Profile</h2>
+                <div>
+                  <p class="eyebrow">Doanh nghiep</p>
+                  <h2>Company Profile</h2>
+                </div>
               </div>
               <div id="company-card" class="detail-card empty">Dang cho du lieu.</div>
             </div>
-            <div>
+
+            <div class="panel">
               <div class="panel-head">
-                <p class="panel-kicker">Tin hieu</p>
-                <h2>Recommendation</h2>
+                <div>
+                  <p class="eyebrow">Tin hieu</p>
+                  <h2>Recommendation</h2>
+                </div>
               </div>
               <div id="recommendation-card" class="detail-card empty">Dang cho du lieu.</div>
             </div>
-          </div>
+          </section>
 
-          <div class="panel two-col">
-            <div>
+          <section class="dashboard-grid wide-row">
+            <div class="panel">
               <div class="panel-head">
-                <p class="panel-kicker">Gia va chi bao</p>
-                <h2>Market Snapshot</h2>
+                <div>
+                  <p class="eyebrow">Gia va chi bao</p>
+                  <h2>Market Snapshot</h2>
+                </div>
               </div>
               <div id="market-card" class="detail-card empty">Dang cho du lieu.</div>
             </div>
-            <div>
+
+            <div class="panel">
               <div class="panel-head">
-                <p class="panel-kicker">Tin tuc</p>
-                <h2>News Sentiment</h2>
+                <div>
+                  <p class="eyebrow">Tin tuc</p>
+                  <h2>News Sentiment</h2>
+                </div>
               </div>
               <div id="news-card" class="detail-card empty">Dang cho du lieu.</div>
             </div>
-          </div>
+          </section>
         </section>
-      </section>
-    </main>
+      </main>
+    </div>
     <script src="/static/app.js"></script>
   </body>
 </html>

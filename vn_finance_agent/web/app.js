@@ -1,5 +1,6 @@
 const form = document.getElementById("query-form");
 const providerBadge = document.getElementById("provider-badge");
+const providerNote = document.getElementById("provider-note");
 const statusLine = document.getElementById("status-line");
 const summaryCard = document.getElementById("summary-card");
 const companyCard = document.getElementById("company-card");
@@ -7,6 +8,8 @@ const recommendationCard = document.getElementById("recommendation-card");
 const marketCard = document.getElementById("market-card");
 const newsCard = document.getElementById("news-card");
 const sampleButton = document.getElementById("load-sample");
+const submitButton = document.getElementById("submit-button");
+const submitLabel = document.getElementById("submit-label");
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -24,6 +27,20 @@ function formatNumber(value, digits = 2) {
   return new Intl.NumberFormat("vi-VN", {
     maximumFractionDigits: digits,
   }).format(Number(value));
+}
+
+function formatPercent(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) {
+    return "N/A";
+  }
+  return `${formatNumber(Number(value) * 100, 2)}%`;
+}
+
+function formatDateRange(range) {
+  if (!range?.start || !range?.end) {
+    return "N/A";
+  }
+  return `${escapeHtml(range.start)} - ${escapeHtml(range.end)}`;
 }
 
 function stanceTone(stance) {
@@ -76,7 +93,7 @@ function buildLinePath(points, width, height, padding) {
 
 function buildChartSvg(series, options = {}) {
   const width = options.width || 720;
-  const height = options.height || 240;
+  const height = options.height || 220;
   const padding = options.padding || 20;
   const gridLines = [0.2, 0.5, 0.8]
     .map((ratio) => {
@@ -121,30 +138,57 @@ function chartLegend(items) {
   `;
 }
 
-async function fetchJson(url, options) {
-  const response = await fetch(url, options);
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || `Request failed: ${response.status}`);
+async function fetchJson(url, options = {}, timeoutMs = 45000) {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const text = await response.text();
+    let data;
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      throw new Error(`Server tra ve phan hoi khong hop le (${response.status}).`);
+    }
+    if (!response.ok) {
+      throw new Error(data.error || `Request failed: ${response.status}`);
+    }
+    return data;
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("Request qua thoi gian cho. Hay thu lai hoac rut gon khoang ngay.");
+    }
+    if (error.message === "Failed to fetch") {
+      throw new Error("Khong ket noi duoc toi API. Kiem tra lai server `python -m vn_finance_agent`.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
-  return data;
+}
+
+function setLoading(isLoading) {
+  submitButton.disabled = isLoading;
+  sampleButton.disabled = isLoading;
+  submitButton.classList.toggle("is-loading", isLoading);
+  submitLabel.textContent = isLoading ? "Dang phan tich..." : "Phan tich ngay";
 }
 
 async function loadProvider() {
   try {
-    const health = await fetchJson("/health");
+    const health = await fetchJson("/health", {}, 10000);
     providerBadge.textContent = `${health.provider} provider`;
-    if (health.provider_warning) {
-      statusLine.textContent = health.provider_warning;
-    }
-  } catch {
+    providerNote.textContent = health.provider_warning || "He thong san sang phuc vu truy van hien tai.";
+  } catch (error) {
     providerBadge.textContent = "Provider unknown";
+    providerNote.textContent = error.message;
   }
 }
 
 function renderAnswer(data) {
   const profile = data.evidence.company_profile || {};
   const latestClose = data.evidence.latest_close || {};
+  const financialSummary = data.evidence.financial_summary || {};
   const priceHistory = Array.isArray(data.evidence.price_history) ? data.evidence.price_history : [];
   const indicators = data.evidence.indicators || {};
   const recommendation = data.recommendation || {};
@@ -153,6 +197,7 @@ function renderAnswer(data) {
   const latestRsi = lastOf(indicators.rsi || [], "rsi");
   const provider = data.evidence.provider || "unknown";
   const providerWarning = data.evidence.provider_warning || "";
+  const latestRatio = Array.isArray(financialSummary.ratios) && financialSummary.ratios.length > 0 ? financialSummary.ratios[0] : {};
 
   const pricePoints = priceHistory.map((bar) => ({ label: bar.date, value: bar.close }));
   const smaPoints = (indicators.sma || []).map((point) => ({ label: point.date, value: point.sma }));
@@ -172,6 +217,24 @@ function renderAnswer(data) {
       <span class="pill">Provider ${escapeHtml(provider)}</span>
     </div>
     <strong>${escapeHtml(data.answer)}</strong>
+    <div class="summary-grid">
+      <div class="metric">
+        <span>Khoang du lieu</span>
+        <strong>${formatDateRange(data.evidence.time_range)}</strong>
+      </div>
+      <div class="metric">
+        <span>Bien dong gia</span>
+        <strong>${formatNumber(data.evidence.price_change_pct, 2)}%</strong>
+      </div>
+      <div class="metric">
+        <span>Sentiment TB</span>
+        <strong>${formatNumber(data.evidence.avg_sentiment, 2)}</strong>
+      </div>
+      <div class="metric">
+        <span>Gia dong cua</span>
+        <strong>${formatNumber(latestClose.close, 2)}</strong>
+      </div>
+    </div>
     ${providerWarning ? `<p class="inline-warning">${escapeHtml(providerWarning)}</p>` : ""}
   `;
 
@@ -179,9 +242,11 @@ function renderAnswer(data) {
     <div class="pill-row">
       <span class="pill">${escapeHtml(profile.exchange || "N/A")}</span>
       <span class="pill warn">${escapeHtml(profile.industry || "N/A")}</span>
+      ${profile.website ? `<span class="pill">Website co san</span>` : ""}
     </div>
     <strong>${escapeHtml(profile.company_name || data.ticker)}</strong>
     <p>${escapeHtml(profile.description || "Chua co mo ta doanh nghiep.")}</p>
+    <div class="section-title">Rui ro chinh</div>
     <ul class="list">
       ${(profile.risk_notes || []).map((note) => `<li>${escapeHtml(note)}</li>`).join("")}
     </ul>
@@ -192,11 +257,11 @@ function renderAnswer(data) {
       <span class="${stanceTone(recommendation.stance)}">${escapeHtml(recommendation.stance || "neutral")}</span>
       <span class="pill warn">${escapeHtml(recommendation.confidence || "low")}</span>
     </div>
-    <strong>Ly do chinh</strong>
+    <div class="section-title">Ly do chinh</div>
     <ul class="list">
       ${(recommendation.reasons || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
     </ul>
-    <strong>Rui ro can theo doi</strong>
+    <div class="section-title">Rui ro can theo doi</div>
     <ul class="list">
       ${(recommendation.risks || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
     </ul>
@@ -207,7 +272,7 @@ function renderAnswer(data) {
     <div class="metric-grid">
       <div class="metric">
         <span>Latest close</span>
-        <strong>${formatNumber(latestClose.close, 0)}</strong>
+        <strong>${formatNumber(latestClose.close, 2)}</strong>
       </div>
       <div class="metric">
         <span>Volume</span>
@@ -221,6 +286,14 @@ function renderAnswer(data) {
         <span>Latest RSI</span>
         <strong>${formatNumber(latestRsi, 2)}</strong>
       </div>
+      <div class="metric">
+        <span>ROE</span>
+        <strong>${formatPercent(latestRatio.roe)}</strong>
+      </div>
+      <div class="metric">
+        <span>Debt / Equity</span>
+        <strong>${formatNumber(latestRatio.debt_to_equity, 2)}</strong>
+      </div>
     </div>
     <div class="chart-block">
       <div class="chart-head">
@@ -228,12 +301,12 @@ function renderAnswer(data) {
         <span>${escapeHtml(priceHistory[0]?.date || "")} - ${escapeHtml(priceHistory[priceHistory.length - 1]?.date || "")}</span>
       </div>
       ${chartLegend([
-        { label: "Close", color: "#0e8a6a" },
-        { label: "SMA", color: "#df6f3d" },
+        { label: "Close", color: "#31c48d" },
+        { label: "SMA", color: "#5ea6ff" },
       ])}
       ${buildChartSvg([
-        { label: "Close", color: "#0e8a6a", points: pricePoints, strokeWidth: 3 },
-        { label: "SMA", color: "#df6f3d", points: smaPoints, strokeWidth: 2.5 },
+        { label: "Close", color: "#31c48d", points: pricePoints, strokeWidth: 3 },
+        { label: "SMA", color: "#5ea6ff", points: smaPoints, strokeWidth: 2.5 },
       ])}
     </div>
     <div class="chart-block">
@@ -241,12 +314,24 @@ function renderAnswer(data) {
         <strong>RSI</strong>
         <span>Window-following momentum</span>
       </div>
-      ${chartLegend([{ label: "RSI", color: "#1b2330" }])}
-      ${buildChartSvg([{ label: "RSI", color: "#1b2330", points: rsiPoints, strokeWidth: 2.5 }], {
-        height: 160,
+      ${chartLegend([{ label: "RSI", color: "#f59e0b" }])}
+      ${buildChartSvg([{ label: "RSI", color: "#f59e0b", points: rsiPoints, strokeWidth: 2.5 }], {
+        height: 150,
         padding: 18,
       })}
     </div>
+    <div class="section-title">Tai chinh tom tat</div>
+    <ul class="list">
+      ${(financialSummary.income_highlights || [])
+        .map((item) => `<li>${escapeHtml(item.label)} (${escapeHtml(item.period)}): ${formatNumber(item.value, 0)}</li>`)
+        .join("")}
+      ${(financialSummary.balance_highlights || [])
+        .map((item) => `<li>${escapeHtml(item.label)} (${escapeHtml(item.period)}): ${formatNumber(item.value, 0)}</li>`)
+        .join("")}
+      ${(financialSummary.cashflow_highlights || [])
+        .map((item) => `<li>${escapeHtml(item.label)} (${escapeHtml(item.period)}): ${formatNumber(item.value, 0)}</li>`)
+        .join("")}
+    </ul>
   `;
 
   newsCard.innerHTML = `
@@ -260,10 +345,14 @@ function renderAnswer(data) {
                 <span class="pill warn">score ${formatNumber(item.sentiment_score, 2)}</span>
               </div>
               <h3>${escapeHtml(item.title)}</h3>
-              <p>${escapeHtml(item.summary || "")}</p>
+              <p>${escapeHtml(item.summary || "Chua co tom tat ngan tu nguon du lieu.")}</p>
               <div class="news-meta">
                 <span>${escapeHtml(item.published_at || "")}</span>
-                <a href="${escapeHtml(item.source_url || "#")}" target="_blank" rel="noreferrer">Nguon</a>
+                ${
+                  item.source_url
+                    ? `<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noreferrer">Nguon</a>`
+                    : `<span>${escapeHtml(item.source_name || "Nguon noi bo")}</span>`
+                }
               </div>
             </article>
           `,
@@ -278,6 +367,7 @@ async function runAnalysis(event) {
   const payload = Object.fromEntries(new FormData(form).entries());
   payload.window_size = Number(payload.window_size || 14);
 
+  setLoading(true);
   statusLine.textContent = `Dang phan tich ${payload.ticker.toUpperCase()}...`;
 
   try {
@@ -293,7 +383,9 @@ async function runAnalysis(event) {
   } catch (error) {
     statusLine.textContent = "Khong lay duoc ket qua.";
     summaryCard.classList.remove("empty");
-    summaryCard.innerHTML = `<strong>${escapeHtml(error.message)}</strong>`;
+    summaryCard.innerHTML = `<strong class="error-text">${escapeHtml(error.message)}</strong>`;
+  } finally {
+    setLoading(false);
   }
 }
 

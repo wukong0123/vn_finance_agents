@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlparse
 
 from ..app import build_agent
 from ..config import Settings
-from ..utils import parse_date
+from ..utils import parse_date, sanitize_json
 
 
 def run_server() -> None:
@@ -19,7 +19,7 @@ def run_server() -> None:
 
     class RequestHandler(BaseHTTPRequestHandler):
         def _send_json(self, payload: dict, status: int = 200) -> None:
-            body = json.dumps(payload, ensure_ascii=True).encode("utf-8")
+            body = json.dumps(sanitize_json(payload), ensure_ascii=True, allow_nan=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
